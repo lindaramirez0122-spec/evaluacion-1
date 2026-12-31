@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ModaPOS Colombia</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f8f5fa;
+    color: #333;
+}
+
+header {
+    background: #a64d79;
+    color: white;
+    padding: 20px;
+    text-align: center;
+}
+
+nav {
+    background: #7a345b;
+    padding: 12px;
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+button {
+    background: #a64d79;
+    color: white;
+    border: none;
+    padding: 11px 16px;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #873a62;
+}
+
+nav button {
+    background: #c46b99;
+}
+
+main {
+    max-width: 1100px;
+    margin: auto;
+    padding: 20px;
+}
+
+section {
+    display: none;
+}
+
+section.activo {
+    display: block;
+}
+
+.card {
+    background: white;
+    padding: 20px;
+    margin-bottom: 20px;
+    border-radius: 12px;
+    box-shadow: 0 3px 10px #00000012;
+}
+
+input, select {
+    width: 100%;
+    padding: 12px;
+    margin: 7px 0 14px;
+    border: 1px solid #ddd;
+    border-radius: 7px;
+}
+
+label {
+    font-weight: bold;
+}
+
+.tabla {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+}
+
+th, td {
+    padding: 12px;
+    border-bottom: 1px solid #ddd;
+    text-align: left;
+}
+
+th {
+    background: #f3dce8;
+}
+
+.estadisticas {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit, minmax(180px, 1fr)
+    );
+    gap: 15px;
+}
+
+.numero {
+    font-size: 26px;
+    color: #a64d79;
+    font-weight: bold;
+}
+
+.error {
+    color: #b00020;
+}
+
+@media print {
+    header, nav, main, .no-imprimir {
+        display: none !important;
+    }
+
+    #recibo {
+        display: block !important;
+        padding: 20px;
+        font-family: monospace;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>👗 ModaPOS Colombia</h1>
+    <p>Facturación e inventario para tu tienda</p>
+</header>
+
+<nav>
+    <button onclick="mostrar('inicio')">Inicio</button>
+    <button onclick="mostrar('productos')">Productos</button>
+    <button onclick="mostrar('inventario')">Inventario</button>
+    <button onclick="mostrar('ventas')">Ventas</button>
+</nav>
+
+<main>
+
+<section id="inicio" class="activo">
+    <h2>📊 Panel de control</h2>
+
+    <div class="estadisticas">
+        <div class="card">
+            <h3>Productos disponibles</h3>
+            <div id="totalProductos" class="numero">0</div>
+        </div>
+
+        <div class="card">
+            <h3>Unidades en inventario</h3>
+            <div id="totalStock" class="numero">0</div>
+        </div>
+
+        <div class="card">
+            <h3>Ventas acumuladas</h3>
+            <div id="totalVentas" class="numero">$0</div>
+        </div>
+    </div>
+</section>
+
+<section id="productos">
+    <h2>👗 Registrar productos</h2>
+
+    <div class="card">
+        <form id="formProducto">
+
+            <label>Nombre de la prenda</label>
+            <input id="nombre" required placeholder="Ej: Blusa">
+
+            <label>Referencia o código</label>
+            <input id="codigo" required placeholder="Ej: BL001">
+
+            <label>Talla</label>
+            <select id="talla">
+                <option>XS</option>
+                <option>S</option>
+                <option>M</option>
+                <option>L</option>
+                <option>XL</option>
+                <option>Única</option>
+            </select>
+
+            <label>Color</label>
+            <input id="color" required placeholder="Ej: Rosado">
+
+            <label>Precio de venta (COP)</label>
+            <input id="precio" type="number"
+                   min="1" step="1" required>
+
+            <label>Cantidad disponible</label>
+            <input id="cantidad" type="number"
+                   min="0" step="1" required>
+
+            <button type="submit">Guardar producto</button>
+
+        </form>
+    </div>
+</section>
+
+<section id="inventario">
+    <h2>📦 Inventario</h2>
+
+    <div class="card tabla">
+        <table>
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Prenda</th>
+                    <th>Talla</th>
+                    <th>Color</th>
+                    <th>Precio</th>
+                    <th>Cantidad</th>
+                </tr>
+            </thead>
+            <tbody id="listaProductos"></tbody>
+        </table>
+    </div>
+</section>
+
+<section id="ventas">
+    <h2>🛒 Registrar venta</h2>
+
+    <div class="card">
+
+        <label>Nombre del cliente</label>
+        <input id="cliente" placeholder="Consumidor final">
+
+        <label>Seleccionar producto</label>
+        <select id="productoVenta"></select>
+
+        <label>Cantidad</label>
+        <input id="cantidadVenta" type="number"
+               min="1" step="1" value="1">
+
+        <label>Método de pago</label>
+        <select id="metodoPago">
+            <option>Efectivo</option>
+            <option>Transferencia</option>
+            <option>Tarjeta</option>
+        </select>
+
+        <button onclick="vender()">Registrar venta</button>
+
+        <p id="mensajeVenta" role="status"></p>
+    </div>
+
+    <div class="card tabla">
+        <h3>Historial de ventas</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Producto</th>
+                    <th>Cantidad</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody id="historialVentas"></tbody>
+        </table>
+    </div>
+</section>
+
+</main>
+
+<div id="recibo" style="display:none"></div>
+
+<script>
+const CLAVE_PRODUCTOS = "modapos_productos_v1";
+const CLAVE_VENTAS = "modapos_ventas_v1";
+
+function cargar(clave) {
+    try {
+        const datos = JSON.parse(localStorage.getItem(clave));
+        return Array.isArray(datos) ? datos : [];
+    } catch {
+        return [];
+    }
+}
+
+let productos = cargar(CLAVE_PRODUCTOS);
+let ventas = cargar(CLAVE_VENTAS);
+
+const dinero = valor =>
+    new Intl.NumberFormat("es-CO", {
+        style: "currency",
+        currency: "COP",
+        maximumFractionDigits: 0
+    }).format(valor);
+
+function guardar() {
+    localStorage.setItem(
+        CLAVE_PRODUCTOS, JSON.stringify(productos)
+    );
+
+    localStorage.setItem(
+        CLAVE_VENTAS, JSON.stringify(ventas)
+    );
+}
+
+function mostrar(id) {
+    document.querySelectorAll("main section")
+        .forEach(seccion =>
+            seccion.classList.remove("activo")
+        );
+
+    document.getElementById(id)
+        .classList.add("activo");
+
+    actualizar();
+}
+
+document.getElementById("formProducto")
+.addEventListener("submit", function(event) {
+    event.preventDefault();
+
+    const nombre = document.getElementById("nombre")
+        .value.trim();
+
+    const codigo = document.getElementById("codigo")
+        .value.trim();
+
+    const talla = document.getElementById("talla").value;
+
+    const color = document.getElementById("color")
+        .value.trim();
+
+    const precio = Number(
+        document.getElementById("precio").value
+    );
+
+    const cantidad = Number(
+        document.getElementById("cantidad").value
+    );
+
+    if (!nombre || !codigo || !color ||
+        !Number.isSafeInteger(precio) || precio <= 0 ||
+        !Number.isSafeInteger(cantidad) || cantidad < 0) {
+        alert("Revisa los datos del producto.");
+        return;
+    }
+
+    const repetido = productos.some(p =>
+        p.codigo.toLowerCase() === codigo.toLowerCase() &&
+        p.talla === talla &&
+        p.color.toLowerCase() === color.toLowerCase()
+    );
+
+    if (repetido) {
+        alert("Esta referencia, talla y color ya existen.");
+        return;
+    }
+
+    productos.push({
+        id: crypto.randomUUID(),
+        nombre,
+        codigo,
+        talla,
+        color,
+        precio,
+        cantidad
+    });
+
+    guardar();
+    actualizar();
+    this.reset();
+
+    alert("✅ Producto registrado correctamente.");
+});
+
+function agregarCelda(fila, valor) {
+    const celda = document.createElement("td");
+    celda.textContent = valor;
+    fila.appendChild(celda);
+}
+
+function actualizar() {
+    const lista = document.getElementById("listaProductos");
+    const selector = document.getElementById("productoVenta");
+
+    lista.replaceChildren();
+    selector.replaceChildren();
+
+    productos.forEach(p => {
+        const fila = document.createElement("tr");
+
+        [
+            p.codigo,
+            p.nombre,
+            p.talla,
+            p.color,
+            dinero(p.precio),
+            p.cantidad
+        ].forEach(valor => agregarCelda(fila, valor));
+
+        lista.appendChild(fila);
+
+        if (p.cantidad > 0) {
+            const opcion = document.createElement("option");
+            opcion.value = p.id;
+            opcion.textContent =
+                `${p.nombre} - ${p.talla} - ${p.color}` +
+                ` (${p.cantidad} disponibles)`;
+
+            selector.appendChild(opcion);
+        }
+    });
+
+    document.getElementById("totalProductos")
+        .textContent = productos.length;
+
+    document.getElementById("totalStock")
+        .textContent = productos.reduce(
+            (total, p) => total + p.cantidad, 0
+        );
+
+    document.getElementById("totalVentas")
+        .textContent = dinero(ventas.reduce(
+            (total, v) => total + v.total, 0
+        ));
+
+    const historial = document.getElementById(
+        "historialVentas"
+    );
+
+    historial.replaceChildren();
+
+    ventas.slice().reverse().forEach(v => {
+        const fila = document.createElement("tr");
+
+        [
+            v.fecha,
+            v.producto,
+            v.cantidad,
+            dinero(v.total)
+        ].forEach(valor => agregarCelda(fila, valor));
+
+        historial.appendChild(fila);
+    });
+}
+
+function vender() {
+    const id = document.getElementById("productoVenta").value;
+    const cantidad = Number(
+        document.getElementById("cantidadVenta").value
+    );
+
+    const producto = productos.find(p => p.id === id);
+    const mensaje = document.getElementById("mensajeVenta");
+
+    if (!producto) {
+        mensaje.textContent = "Selecciona un producto disponible.";
+        return;
+    }
+
+    if (!Number.isSafeInteger(cantidad) ||
+        cantidad <= 0 || cantidad > producto.cantidad) {
+        mensaje.textContent = "Cantidad no válida o sin existencias.";
+        mensaje.className = "error";
+        return;
+    }
+
+    const cliente = document.getElementById("cliente")
+        .value.trim() || "Consumidor final";
+
+    const metodo = document.getElementById("metodoPago").value;
+    const total = producto.precio * cantidad;
+
+    if (!Number.isSafeInteger(total)) {
+        mensaje.textContent = "El valor de la venta no es válido.";
+        return;
+    }
+
+    const venta = {
+        id: crypto.randomUUID(),
+        fecha: new Date().toLocaleString("es-CO"),
+        cliente,
+        producto: producto.nombre,
+        codigo: producto.codigo,
+        talla: producto.talla,
+        color: producto.color,
+        cantidad,
+        precio: producto.precio,
+        metodo,
+        total
+    };
+
+    try {
+        // Se guarda la venta junto con el nuevo inventario.
+        producto.cantidad -= cantidad;
+        ventas.push(venta);
+        guardar();
+    } catch {
+        producto.cantidad += cantidad;
+        ventas.pop();
+        mensaje.textContent = "No se pudo guardar la venta.";
+        return;
+    }
+
+    actualizar();
+
+    mensaje.textContent = "✅ Venta registrada correctamente.";
+    mensaje.className = "";
+
+    imprimirRecibo(venta);
+}
+
+function imprimirRecibo(venta) {
+    const recibo = document.getElementById("recibo");
+    recibo.replaceChildren();
+
+    function linea(texto, etiqueta = "p") {
+        const elemento = document.createElement(etiqueta);
+        elemento.textContent = texto;
+        recibo.appendChild(elemento);
+    }
+
+    linea("MODAPOS COLOMBIA", "h2");
+    linea("RECIBO INTERNO DE VENTA");
+    linea("No es factura electrónica DIAN");
+    linea("Fecha: " + venta.fecha);
+    linea("Cliente: " + venta.cliente);
+    linea("Producto: " + venta.producto);
+    linea("Referencia: " + venta.codigo);
+    linea("Talla: " + venta.talla);
+    linea("Color: " + venta.color);
+    linea("Cantidad: " + venta.cantidad);
+    linea("Precio unitario: " + dinero(venta.precio));
+    linea("Total: " + dinero(venta.total), "h2");
+    linea("Pago: " + venta.metodo);
+    linea("¡Gracias por tu compra!");
+
+    recibo.style.display = "block";
+    window.print();
+    recibo.style.display = "none";
+}
+
+actualizar();
+</script>
+
+</body>
+</html>
